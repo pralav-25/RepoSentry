@@ -29,7 +29,7 @@ If HTTPS calls fail with a certificate-verification error after installing Pytho
 - Direct package.json entries in dependencies and devDependencies with exact semantic versions such as 1.2.3. Ranges and pnpm-lock.yaml transitive versions are not resolved.
 - Direct Maven pom.xml dependencies with literal versions.
 
-This first version skips unpinned Python entries, npm version ranges, Maven property versions, private repositories, and dependency formats outside those files. It checks declared direct npm dependencies, not transitive pnpm lockfile entries. A scan is limited to 25 MB and 50 parsed dependency versions to keep the class demo manageable.
+This first version skips unpinned Python entries, npm version ranges, Maven property versions, private repositories, and dependency formats outside those files. It checks declared direct npm dependencies, not transitive pnpm lockfile entries. A scan is limited to 25 MB, 50 parsed dependency versions, 20 manifests of each supported type, and 512 KB per manifest to keep the class demo manageable. A repository that exceeds either manifest limit is rejected with an error instead of reporting results from only part of the repository.
 
 ## Demo repository
 

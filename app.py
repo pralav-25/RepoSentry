@@ -286,20 +286,33 @@ def read_manifest_dependencies(archive_data: bytes) -> list[Dependency]:
         requirements_files = []
         pom_files = []
         package_json_files = []
+        manifest_files = {
+            "requirements.txt": requirements_files,
+            "pom.xml": pom_files,
+            "package.json": package_json_files,
+        }
         for info in members:
-            if info.is_dir() or info.file_size > MAX_MANIFEST_BYTES:
+            if info.is_dir():
                 continue
             mode = (info.external_attr >> 16) & 0o170000
             if mode == 0o120000:
                 continue
 
             basename = PurePosixPath(info.filename).name.lower()
-            if basename == "requirements.txt" and len(requirements_files) < MAX_MANIFESTS_PER_TYPE:
-                requirements_files.append(info)
-            elif basename == "pom.xml" and len(pom_files) < MAX_MANIFESTS_PER_TYPE:
-                pom_files.append(info)
-            elif basename == "package.json" and len(package_json_files) < MAX_MANIFESTS_PER_TYPE:
-                package_json_files.append(info)
+            selected_files = manifest_files.get(basename)
+            if selected_files is None:
+                continue
+            if info.file_size > MAX_MANIFEST_BYTES:
+                raise RepoSentryError(
+                    f"The manifest {info.filename} exceeds the {MAX_MANIFEST_BYTES // 1024} KB per-file limit. "
+                    "The scan cannot include all supported dependency files."
+                )
+            if len(selected_files) >= MAX_MANIFESTS_PER_TYPE:
+                raise RepoSentryError(
+                    f"This repository contains more than {MAX_MANIFESTS_PER_TYPE} {basename} files. "
+                    "The scan cannot include all supported dependency files."
+                )
+            selected_files.append(info)
 
         dependencies: list[Dependency] = []
         for info in requirements_files:
